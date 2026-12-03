@@ -196,6 +196,10 @@ ThemeData temaKit() {
 
 // ───────────────────────── logo ─────────────────────────
 
+/// Icona vera dell'app (`assets/icona.png`, la stessa del telefono): da dare a [ConfigTk.logoOriginale].
+Widget logoIcona(double lato) =>
+    Image.asset('assets/icona.png', width: lato, height: lato, filterQuality: FilterQuality.medium);
+
 /// Logo dell'app (testata, Informazioni, splash): l'icona originale se l'app ce l'ha, altrimenti il simbolo
 /// bianco su quadrato col gradiente d'accento.
 class LogoTk extends StatelessWidget {

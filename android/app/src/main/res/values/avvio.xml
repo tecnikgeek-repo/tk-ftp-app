@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- fondo della schermata di avvio: il colore dell'icona -->
+    <color name="avvio">#BE7A11</color>
+</resources>

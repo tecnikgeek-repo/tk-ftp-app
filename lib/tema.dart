@@ -47,6 +47,8 @@ const configFtp = ConfigTk(
   accento: accento,
   accentoScuro: accentoScuro,
   simbolo: simboloFtp,
+  logoOriginale: logoIcona,
+  avvioColorato: true,
   manifestUrl:
       'https://dl.dropboxusercontent.com/scl/fi/ev08712vvix2zr0fwzwt5/tkftp-version.json?rlkey=ofuk6ou13h0ahj1sfhetklhvi',
   altrove: ("C'è anche per Windows e Mac", 'https://pietrodefilippis.it/software/'),
