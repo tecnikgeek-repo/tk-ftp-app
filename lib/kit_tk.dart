@@ -7,7 +7,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:math' show Random;
+import 'dart:math' show Random, max;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -1269,14 +1269,19 @@ class TestoLicenze extends StatelessWidget {
 }
 
 // ───────────────────────── aggiornamenti (Android) ─────────────────────────
-// Manifesto su Dropbox: {"versionCode", "versionName", "apkUrl", "note"}; su iPhone aggiorna lo store.
+// Manifesto dal sito: {"versionCode", "versionName", "apkUrl", "note", "play"}; su iPhone aggiorna lo store.
+// App pubblicata su Google Play («play» = versione online lì): l'aggiornamento si prende da Play, mai dalla repo.
+// L'APK resta solo per l'app non ancora su Play, per i telefoni senza Play e per i televisori.
 
 class Novita {
-  Novita(this.versionCode, this.versionName, this.apkUrl, this.note);
+  Novita(this.versionCode, this.versionName, this.apkUrl, this.note, {this.daPlay = false});
   final int versionCode;
   final String versionName;
   final String apkUrl;
   final String note;
+
+  /// Vero se la versione nuova si prende da Google Play invece che dall'APK.
+  final bool daPlay;
 }
 
 // una sola volta per avvio: due controlli quasi insieme al primo avvio creerebbero due codici diversi
@@ -1306,26 +1311,36 @@ Future<Novita?> cercaNovita() async {
   final info = await PackageInfo.fromPlatform();
   final attuale = int.tryParse(info.buildNumber) ?? 0;
   final t = DateTime.now().millisecondsSinceEpoch; // per non farsi servire il manifesto vecchio dalla cache
-  http.Response? risposta;
-  // prima dal sito: stesso manifesto (lo legge da Dropbox) e conta le installazioni attive con un codice anonimo
-  // (hash dell'indirizzo, vedi Privacy 4-ter); se il sito non risponde, direttamente da Dropbox
+  // solo dal sito, non da Dropbox: è il sito a dire se l'app è su Play. Se non risponde si riprova al prossimo controllo
   final nome = RegExp(r'/([a-z]+)-version\.json').firstMatch(configTk.manifestUrl)?.group(1);
-  if (nome != null) {
-    try {
-      final r = await http.get(Uri.parse('https://pietrodefilippis.it/updates/app/$nome.json?t=$t'),
-          headers: {'User-Agent': 'tk-app/${info.version} (android${await _codiceConteggio()})'})
-          .timeout(const Duration(seconds: 10));
-      if (r.statusCode == 200) risposta = r;
-    } catch (_) {}
-  }
-  risposta ??= await http
-      .get(Uri.parse('${configTk.manifestUrl}&t=$t'))
+  if (nome == null) throw 'manifesto non riconosciuto';
+  final risposta = await http.get(Uri.parse('https://pietrodefilippis.it/updates/app/$nome.json?t=$t'),
+      headers: {'User-Agent': 'tk-app/${info.version} (android${await _codiceConteggio()})'})
       .timeout(const Duration(seconds: 20));
   if (risposta.statusCode != 200) throw 'Il server degli aggiornamenti non è disponibile: riprova più tardi.';
   final dati = jsonDecode(risposta.body) as Map<String, dynamic>;
   final codice = (dati['versionCode'] as num).toInt();
+  final nomeVersione = '${dati['versionName']}';
+  final note = '${dati['note'] ?? ''}';
+  final suPlay = '${dati['play'] ?? ''}';
+  if (suPlay.isNotEmpty && !await _suTelevisore()) {
+    // si propone solo quando Play ha davvero la versione nuova (durante la revisione di Google non ancora)
+    if (!versionePiuNuova(suPlay, info.version)) return null;
+    return Novita(codice, suPlay, '${dati['apkUrl']}', suPlay == nomeVersione ? note : '', daPlay: true);
+  }
   if (codice <= attuale) return null;
-  return Novita(codice, '${dati['versionName']}', '${dati['apkUrl']}', '${dati['note'] ?? ''}');
+  return Novita(codice, nomeVersione, '${dati['apkUrl']}', note);
+}
+
+/// Vero se la versione [a] («1.2.10») è più nuova di [b].
+bool versionePiuNuova(String a, String b) {
+  List<int> pezzi(String v) => v.split('.').map((x) => int.tryParse(x) ?? 0).toList();
+  final x = pezzi(a), y = pezzi(b);
+  for (var i = 0; i < max(x.length, y.length); i++) {
+    final d = (i < x.length ? x[i] : 0) - (i < y.length ? y[i] : 0);
+    if (d != 0) return d > 0;
+  }
+  return false;
 }
 
 /// Da dove può arrivare l'APK: solo Dropbox in https (il manifest lo legge il sito, ma i file stanno lì).
@@ -1339,6 +1354,26 @@ bool indirizzoApkAmmesso(String url) {
 /// Controllo nativo (TkAggiornamento.kt, uguale in tutte le app): l'APK scaricato deve essere di QUESTA app
 /// e firmato con lo stesso certificato. Chi cambiasse il manifest non può far proporre un'altra app.
 const _canaleAggiornamento = MethodChannel('tk/aggiornamento');
+
+/// Sui televisori l'aggiornamento resta l'APK: la scheda Play delle app è per i telefoni.
+Future<bool> _suTelevisore() async {
+  try {
+    return await _canaleAggiornamento.invokeMethod<bool>('suTelevisore') ?? false;
+  } catch (_) {
+    return false;
+  }
+}
+
+/// Apre la scheda di questa app su Google Play. Falso se sul telefono Play non c'è.
+Future<bool> _apriPlay() async {
+  try {
+    final info = await PackageInfo.fromPlatform();
+    return await launchUrl(Uri.parse('market://details?id=${info.packageName}'),
+        mode: LaunchMode.externalNonBrowserApplication);
+  } catch (_) {
+    return false;
+  }
+}
 
 /// Scarica l'APK, lo verifica e apre l'installazione del sistema.
 Future<void> scaricaEInstalla(Novita novita, {void Function(double)? avanzamento}) async {
@@ -1395,11 +1430,15 @@ Future<void> proponiAggiornamento(BuildContext context, {bool avvisaSeAggiornata
       content: Text(novita.note.isEmpty ? 'Vuoi aggiornare ${configTk.nome}?' : novita.note),
       actions: [
         TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Più tardi')),
-        FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Aggiorna')),
+        FilledButton(
+            onPressed: () => Navigator.pop(d, true),
+            child: Text(novita.daPlay ? 'Apri Google Play' : 'Aggiorna')),
       ],
     ),
   );
   if (aggiorna != true || !context.mounted) return;
+  if (novita.daPlay && await _apriPlay()) return;
+  if (!context.mounted) return;
 
   final percentuale = ValueNotifier<double>(0);
   showDialog<void>(

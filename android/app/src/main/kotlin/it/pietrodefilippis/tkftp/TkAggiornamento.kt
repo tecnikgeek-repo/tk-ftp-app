@@ -24,6 +24,8 @@ object TkAggiornamento {
                 } catch (e: Exception) {
                     false
                 })
+            } else if (call.method == "suTelevisore") {
+                result.success(context.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK))
             } else {
                 result.notImplemented()
             }
