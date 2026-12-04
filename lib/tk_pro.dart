@@ -56,6 +56,9 @@ class ProTk {
 /// Impostato in main dopo `lic.carica()`. Null = app senza licenza: niente benvenuto, statistiche né caffè.
 ProTk? proTk;
 
+/// Vero nelle app dei siti di Pietro (pietrodefilippis.it, triburba): niente «Offrimi un caffè», né pulsante né invito.
+bool senzaCaffe = false;
+
 /// Sempre falso: non c'è più il Pro.
 bool get proVisibile => false;
 
@@ -121,7 +124,7 @@ class PulsanteCaffe extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = proTk;
-    if (p == null || tkPlay) return const SizedBox.shrink();
+    if (p == null || senzaCaffe) return const SizedBox.shrink();
     return _BottoneColorato(
       testo: 'Offrimi un caffè',
       icona: Icons.coffee,
@@ -328,7 +331,7 @@ class _SchermataBenvenutoState extends State<SchermataBenvenuto> {
 /// primo avvio e poi al massimo una volta al mese (dopo almeno 10 aperture), mai dopo «Non mostrarlo più».
 Future<void> invitoCaffe(BuildContext context, {bool Function()? puoMostrare}) async {
   final p = proTk;
-  if (p == null || tkPlay) return;
+  if (p == null || senzaCaffe) return;
   final lic = p.lic;
   final avvii = ((lic.ricordo('caffe_avvii', 0) as num?) ?? 0).toInt() + 1;
   await lic.ricorda('caffe_avvii', avvii);

@@ -43,7 +43,7 @@ const gradienteTestata = LinearGradient(colors: [navy, navy2, navy3]);
 // ───────────────────────── configurazione dell'app ─────────────────────────
 
 /// Versione per il Play Store (`--dart-define=TK_PLAY=true`): niente aggiornamento da Dropbox (lo fa Play) e
-/// niente «Offrimi un caffè» (Play vuole i pagamenti dentro l'app solo con la sua fatturazione).
+/// «Offrimi un caffè» resta anche qui: è una donazione libera, non sblocca niente (Pietro, 04/12/2026).
 const tkPlay = bool.fromEnvironment('TK_PLAY');
 
 /// Perché non è riuscito, in parole semplici. Il testo tecnico dell'errore NON va mai a schermo (regola per tutte
@@ -924,7 +924,7 @@ class _SchermataInformazioniState extends State<SchermataInformazioni> {
               scuro: true,
               onTap: () => Navigator.of(context)
                   .push(MaterialPageRoute<void>(builder: (_) => SchermataLicenze(versione: _info?.version ?? '')))),
-          if (proTk != null && !tkPlay) ...[const SizedBox(height: 10), const PulsanteCaffe()],
+          if (proTk != null && !senzaCaffe) ...[const SizedBox(height: 10), const PulsanteCaffe()],
           if (c.altrove != null) ...[
             const SizedBox(height: 10),
             BottoneTk(
