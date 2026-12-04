@@ -51,5 +51,5 @@ const configFtp = ConfigTk(
   avvioColorato: true,
   manifestUrl:
       'https://dl.dropboxusercontent.com/scl/fi/ev08712vvix2zr0fwzwt5/tkftp-version.json?rlkey=ofuk6ou13h0ahj1sfhetklhvi',
-  altrove: ("C'è anche per Windows e Mac", 'https://pietrodefilippis.it/software/'),
+  altrove: ("C'è anche per Windows, Mac e Linux", 'https://pietrodefilippis.it/software/'),
 );
