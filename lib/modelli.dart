@@ -42,9 +42,14 @@ class Sito {
     this.chiave = '',
     this.codiceFz = '',
     this.sitoWeb = '',
+    this.agg = 0,
   }) : id = id ?? nuovoId();
 
-  final String id;
+  /// Identità del sito; cambia solo quando la sincronizzazione unifica lo stesso sito importato su due dispositivi.
+  String id;
+
+  /// Millisecondi dell'ultimo cambiamento (account Google: vale l'ultimo cambiamento). 0 = mai sincronizzato.
+  int agg;
   String nome, host, utente, password, cartellaRemota, cartellaLocale, note, gruppo;
   int porta;
   Protocollo protocollo;
@@ -95,6 +100,7 @@ class Sito {
         if (nomeChiave.isNotEmpty) 'keyName': nomeChiave,
         if (codiceFz.isNotEmpty) 'fzProtocol': codiceFz,
         if (sitoWeb.isNotEmpty) 'website': sitoWeb,
+        if (agg > 0) 'updated': agg,
       };
 
   factory Sito.daJson(Map<String, Object?> j) {
@@ -124,6 +130,7 @@ class Sito {
       nomeChiave: '${j['keyName'] ?? ''}',
       codiceFz: '${j['fzProtocol'] ?? ''}',
       sitoWeb: '${j['website'] ?? ''}',
+      agg: (j['updated'] as num?)?.toInt() ?? 0,
     );
   }
 }

@@ -1,0 +1,53 @@
+{
+ "app": "tk-ftp",
+ "formato": 1,
+ "dispositivo": "computer",
+ "programma": "1.2.0",
+ "cifratura": {
+  "iterazioni": 200000,
+  "sale": "lgGFLsZPgTlRBvifzVM/2w==",
+  "controllo": "j303nU51a/FlQbwrxNQNJhwG7pxRqpscxJvY3LRtXzLfAQ=="
+ },
+ "siti": [
+  {
+   "uid": "00000000aaaa",
+   "agg": 1796386034153,
+   "nome": "Dal computer",
+   "host": "sftp.esempio.it",
+   "porta": 65100,
+   "protocollo": "sftp",
+   "accesso": "key",
+   "utente": "mario",
+   "cartella_remota": "",
+   "cartella_locale": "C:/Siti/esempio",
+   "passivo": true,
+   "note": "",
+   "gruppo": "Clienti",
+   "sito_web": "esempio.it",
+   "file_chiave": "C:/chiavi/mario",
+   "pw": "FxQssuzyWEZPSFqPN0eRsQ4VAFGwmTPTCyQ6luqaEEkr2Rz3pD6aXhFn6Yjt0g=="
+  },
+  {
+   "uid": "00000000bbbb",
+   "agg": 1796386034155,
+   "nome": "Implicito",
+   "host": "ftp.esempio.it",
+   "porta": 990,
+   "protocollo": "ftps-implicit",
+   "accesso": "normal",
+   "utente": "luca",
+   "cartella_remota": "",
+   "cartella_locale": "",
+   "passivo": true,
+   "note": "",
+   "gruppo": "",
+   "sito_web": "",
+   "file_chiave": "",
+   "pw": ""
+  }
+ ],
+ "gruppi": [
+  "Clienti"
+ ],
+ "eliminati": {}
+}

@@ -16,9 +16,11 @@ import 'connessione.dart';
 import 'esplora.dart';
 import 'fiducia.dart';
 import 'filezilla.dart';
+import 'google.dart';
 import 'loghi.dart';
 import 'modelli.dart';
 import 'modifica_sito.dart';
+import 'schermata_google.dart';
 import 'tema.dart';
 import 'tk_pro.dart';
 
@@ -26,6 +28,8 @@ import 'tk_pro.dart';
 const righeBenvenutoFtp = [
   "Le password e le chiavi SSH restano nella **cassaforte cifrata del telefono**. L'app si collega solo ai server "
       'che aggiungi tu; i loghi dei siti si scaricano dai loro siti web (si spegne in Impostazioni).',
+  'Se colleghi il tuo **account Google**, i siti vanno anche nello spazio riservato a tk-ftp del tuo Google Drive, '
+      'con le password cifrate: così li ritrovi su tutti i tuoi telefoni e computer.',
 ];
 
 class SchermataSiti extends StatefulWidget {
@@ -35,7 +39,7 @@ class SchermataSiti extends StatefulWidget {
   State<SchermataSiti> createState() => _SchermataSitiState();
 }
 
-class _SchermataSitiState extends State<SchermataSiti> {
+class _SchermataSitiState extends State<SchermataSiti> with WidgetsBindingObserver {
   Archivio? _arch;
   final _chiusi = <String>{};
   String _cerca = '';
@@ -45,11 +49,21 @@ class _SchermataSitiState extends State<SchermataSiti> {
   /// Si chiude dopo il benvenuto del primo avvio: loghi (richieste ai siti web) e file condiviso aspettano lui.
   final _dopoBenvenuto = Completer<void>();
 
+  StreamSubscription<EsitoSincro?>? _google;
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     Archivio.apri().then((a) async {
       if (!mounted) return;
+      SincroGoogle.istanza.collega(a);
+      // siti arrivati dagli altri dispositivi: l'elenco si ridisegna da solo
+      _google = SincroGoogle.istanza.aggiornato.stream.listen((e) {
+        if (!mounted || e == null) return;
+        setState(() {});
+        if (e.qualcosa) Loghi.istanza.prepara(a.siti);
+      });
       setState(() => _arch = a);
       await _dopoBenvenuto.future;
       if (!mounted) return;
@@ -60,6 +74,15 @@ class _SchermataSitiState extends State<SchermataSiti> {
       setState(() {});
       Loghi.istanza.prepara(a.siti);
       if (m != null) avviso(context, m);
+      // account Google: all'avvio prende i siti cambiati sugli altri dispositivi
+      final e = await SincroGoogle.istanza.sincronizza();
+      if (!mounted || e == null) return;
+      final a2 = SincroGoogle.istanza.avvisoParola(e);
+      if (a2 != null) {
+        avviso(context, a2);
+      } else if (e.qualcosa) {
+        avviso(context, e.frase);
+      }
     });
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       // primo avvio: benvenuto (software libero, privacy, statistiche) PRIMA di qualunque chiamata in rete
@@ -70,6 +93,19 @@ class _SchermataSitiState extends State<SchermataSiti> {
       // invito al caffè: al primo avvio e poi al massimo una volta al mese, mai sopra un'altra finestra
       if (mounted) invitoCaffe(context);
     });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _google?.cancel();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // di ritorno nell'app: i siti cambiati intanto sul computer
+    if (state == AppLifecycleState.resumed && _dopoBenvenuto.isCompleted) SincroGoogle.istanza.sincronizza();
   }
 
   List<Sito> get _filtrati {
@@ -295,6 +331,7 @@ class _SchermataSitiState extends State<SchermataSiti> {
               ('Gruppi', '${arch?.gruppi.length ?? 0}'),
               ('Password e chiavi SSH', 'cassaforte del telefono'),
               ('File condiviso col computer', arch != null && FileCondiviso(arch).collegato ? 'collegato' : 'no'),
+              ('Account Google', SincroGoogle.istanza.collegato ? SincroGoogle.istanza.email : 'non collegato'),
             ],
         notaDati: 'Restano su questo telefono: password e chiavi SSH nella cassaforte cifrata del sistema '
             'mai in chiaro né sui server di TecnikGeek.',
@@ -332,6 +369,16 @@ class _SchermataSitiState extends State<SchermataSiti> {
                 child: Text('Impostazioni', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
             ListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+              leading: const Icon(Icons.cloud_sync_rounded, color: accento),
+              title: const Text('Account Google', style: TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: Text(SincroGoogle.istanza.collegato
+                  ? 'Siti sincronizzati con ${SincroGoogle.istanza.email}'
+                  : 'Gli stessi siti su tutti i tuoi telefoni e computer'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.pop(d, false),
+            ),
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 20),
               leading: const Icon(Icons.folder_copy_rounded, color: accento),
               title: const Text('Gestisci gruppi', style: TextStyle(fontWeight: FontWeight.w700)),
               subtitle: const Text('Rinomina o elimina i gruppi dei siti'),
@@ -357,6 +404,10 @@ class _SchermataSitiState extends State<SchermataSiti> {
       ),
     );
     if (gruppi == true && mounted) await _gestisciGruppi();
+    if (gruppi == false && mounted && _arch != null) {
+      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => SchermataGoogle(arch: _arch!)));
+      if (mounted) setState(() {});
+    }
   }
 
   // ---- gruppi
