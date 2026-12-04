@@ -410,6 +410,26 @@ class _SchermataSitiState extends State<SchermataSiti> with WidgetsBindingObserv
     }
   }
 
+  /// Dalla schermata vuota: senza account apre «Account Google» (accesso + parola), altrimenti sincronizza subito.
+  Future<void> _sincronizzaDaGoogle() async {
+    final a = _arch;
+    if (a == null) return;
+    if (!SincroGoogle.istanza.collegato) {
+      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => SchermataGoogle(arch: a)));
+      if (mounted) setState(() {});
+      return;
+    }
+    setState(() {});
+    final e = await SincroGoogle.istanza.sincronizza();
+    if (!mounted) return;
+    setState(() {});
+    if (e == null) {
+      avviso(context, SincroGoogle.istanza.ultimoErrore ?? 'Sincronizzazione non riuscita, riprova tra poco');
+    } else {
+      avviso(context, SincroGoogle.istanza.avvisoParola(e) ?? e.frase);
+    }
+  }
+
   // ---- gruppi
   Future<void> _gestisciGruppi() async {
     final gruppi = _arch!.gruppi;
@@ -550,6 +570,13 @@ class _SchermataSitiState extends State<SchermataSiti> with WidgetsBindingObserv
             ),
             const SizedBox(height: 16),
             FilledButton.icon(onPressed: _importa, icon: const Icon(Icons.file_download_rounded), label: const Text('Importa siti da file .xml')),
+            const SizedBox(height: 10),
+            // siti già salvati su un altro dispositivo: arrivano con l'account Google
+            OutlinedButton.icon(
+              onPressed: SincroGoogle.istanza.inCorso ? null : _sincronizzaDaGoogle,
+              icon: Icon(SincroGoogle.istanza.collegato ? Icons.sync_rounded : Icons.login_rounded),
+              label: Text(SincroGoogle.istanza.collegato ? 'Sincronizza ora' : 'Accedi a Google per sincronizzare'),
+            ),
           ]),
         ),
       ]);
