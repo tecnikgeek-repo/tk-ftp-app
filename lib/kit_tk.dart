@@ -1467,3 +1467,59 @@ Future<void> proponiAggiornamento(BuildContext context, {bool avvisaSeAggiornata
     }
   }
 }
+
+// ───────────────────────── iPad e tablet ─────────────────────────
+
+/// Oltre questa larghezza (iPad in orizzontale) il contenuto resta in una colonna centrale: in verticale ogni iPad
+/// è più stretto, quindi l'app usa tutto lo schermo.
+const larghezzaMassimaTk = 1040.0;
+
+/// Quante schermate aperte vogliono tutto lo schermo anche su iPad in orizzontale (video, schermo remoto).
+/// Si cambia solo con [schermoInteroSi] e [schermoInteroNo].
+final schermoInteroTk = ValueNotifier<int>(0);
+
+/// Da chiamare in `initState` di una schermata a tutto schermo (dopo il disegno: mai durante la costruzione).
+void schermoInteroSi() => WidgetsBinding.instance.addPostFrameCallback((_) => schermoInteroTk.value++);
+
+/// Da chiamare in `dispose` della stessa schermata.
+void schermoInteroNo() => WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (schermoInteroTk.value > 0) schermoInteroTk.value--;
+    });
+
+/// iPad e tablet a tutto schermo: va nel `builder` di MaterialApp. Sui telefoni e sugli iPad in verticale non
+/// cambia niente; più larghi di [larghezzaMassimaTk] il contenuto sta in una colonna centrale e lo sfondo arriva ai
+/// bordi. L'albero dei widget resta sempre lo stesso, così ruotando l'iPad non si perde niente di quello che è aperto.
+class ColonnaTablet extends StatelessWidget {
+  const ColonnaTablet({super.key, required this.child});
+
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<int>(
+        valueListenable: schermoInteroTk,
+        builder: (context, intero, _) {
+          final mq = MediaQuery.of(context);
+          final tutto = mq.size.width;
+          final largo = intero > 0 || tutto <= larghezzaMassimaTk ? tutto : larghezzaMassimaTk;
+          final margine = (tutto - largo) / 2;
+          EdgeInsets lati(EdgeInsets e) => e.copyWith(
+              left: (e.left - margine).clamp(0.0, double.infinity),
+              right: (e.right - margine).clamp(0.0, double.infinity));
+          return ColoredBox(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: SizedBox(
+                width: largo,
+                height: double.infinity,
+                child: MediaQuery(
+                  data: mq.copyWith(
+                      size: Size(largo, mq.size.height), padding: lati(mq.padding), viewPadding: lati(mq.viewPadding)),
+                  child: child ?? const SizedBox.shrink(),
+                ),
+              ),
+            ),
+          );
+        },
+      );
+}
