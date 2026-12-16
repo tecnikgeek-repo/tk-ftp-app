@@ -70,7 +70,15 @@ jobs:
           fi
 
       # release solo arm64 (60 MB invece dei 227 del debug con tutte le ABI), firmata con la chiave fissa
-      - run: flutter build apk --release --target-platform android-arm64
+      - run: flutter build apk --release --target-platform android-arm64 --obfuscate --split-debug-info=simboli
+
+      - name: Salva i simboli dell'offuscamento
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: simboli
+          path: simboli/*.symbols
+          retention-days: 90
 
       - name: Controllo della firma
         run: |

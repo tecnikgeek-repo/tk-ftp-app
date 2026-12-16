@@ -82,7 +82,7 @@ jobs:
 
       - name: Configurazione del progetto
         run: |
-          flutter build ios --config-only --no-codesign --release --dart-define=TK_PLAY=true
+          flutter build ios --config-only --no-codesign --release --dart-define=TK_PLAY=true --obfuscate --split-debug-info="$RUNNER_TEMP/simboli"
           if [ -f ios/Podfile ]; then (cd ios && pod install --repo-update); fi
 
       - name: Archivio firmato
@@ -118,6 +118,14 @@ jobs:
             -exportOptionsPlist "$RUNNER_TEMP/esporta.plist" -exportPath "$RUNNER_TEMP/esportato" \
             -allowProvisioningUpdates \
             -authenticationKeyPath "$RUNNER_TEMP/chiave.p8" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER"
+
+      - name: Salva i simboli dell'offuscamento
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: simboli-ios
+          path: ${{ runner.temp }}/simboli/*.symbols
+          retention-days: 90
 
   revisione:
     needs: [controlla, testflight]

@@ -49,7 +49,15 @@ jobs:
           printf '%s' "$CHIAVE_B64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/tk.keystore"
           echo "ANDROID_KEYSTORE=$RUNNER_TEMP/tk.keystore" >> "$GITHUB_ENV"
 
-      - run: flutter build appbundle --release --dart-define=TK_PLAY=true --target-platform android-arm,android-arm64
+      - run: flutter build appbundle --release --dart-define=TK_PLAY=true --target-platform android-arm,android-arm64 --obfuscate --split-debug-info=simboli
+
+      - name: Salva i simboli dell'offuscamento
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: simboli
+          path: simboli/*.symbols
+          retention-days: 90
 
       - name: Controlli del pacchetto
         run: |
